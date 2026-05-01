@@ -194,8 +194,8 @@ const SplashScreen = ({ navigation }: { navigation: any }) => {
       <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
 
       <LinearGradient
-        colors={['#FFFFFF', '#FFFFFF', '#60C8FF', '#1A9FE0']}
-        locations={[0, 0.35, 0.65, 1]}
+        colors={['#FFFFFF', '#60C8FF', '#1A9FE0']}
+        locations={[0, 0.5, 1]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradient}

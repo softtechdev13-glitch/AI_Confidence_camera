@@ -4,12 +4,27 @@ import {
   Text,
   View,
   TouchableOpacity,
-  Animated,
   StatusBar,
   Dimensions,
   ScrollView,
   FlatList,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  useAnimatedScrollHandler,
+  interpolate,
+  Extrapolation,
+  runOnJS,
+  withSpring,
+  withDecay,
+  cancelAnimation,
+} from 'react-native-reanimated';
+import {
+  PanGestureHandler,
+  GestureHandlerRootView,
+  PanGestureHandlerGestureEvent,
+} from 'react-native-gesture-handler';
 import LinearGradient from 'react-native-linear-gradient';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { COLORS } from '../../Constants/COLORS';
@@ -18,11 +33,11 @@ import { SIZES } from '../../Constants/SIZES';
 const { width, height } = Dimensions.get('window');
 
 const categories = [
-  '',
   'Speech',
   'Interview',
   'Daily',
-  '',
+  'Presentation',
+  'Flirting',
 ];
 
 const ITEM_HEIGHT = 80;
@@ -33,80 +48,93 @@ const hapticOptions = {
 
 
 const WheelPicker = () => {
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const [selectedIndex, setSelectedIndex] = useState(2); // Start with 'Interview' as per "item below" logic
-  const lastIndex = useRef(0);
+  const translateY = useSharedValue(-ITEM_HEIGHT);
+  const [selectedIndex, setSelectedIndex] = useState(1);
+  const lastIndex = useSharedValue(1);
 
-  const onScroll = useRef(
-    Animated.event(
-      [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-      { useNativeDriver: true }
-    )
-  ).current;
+  const triggerHaptic = () => {
+    ReactNativeHapticFeedback.trigger('selection', hapticOptions);
+  };
 
-  useEffect(() => {
-    const listenerId = scrollY.addListener(({ value }) => {
-      const index = Math.round(value / ITEM_HEIGHT);
-      if (index !== lastIndex.current) {
-        lastIndex.current = index;
-        // Logic: when at top (index 0), select the one "below" (index 2)
-        setSelectedIndex(index + 2); 
-        ReactNativeHapticFeedback.trigger('selection', hapticOptions);
-      }
-    });
-    return () => scrollY.removeListener(listenerId);
-  }, []);
+  const onGestureEvent = (event: PanGestureHandlerGestureEvent) => {
+    'worklet';
+    translateY.value = event.nativeEvent.translationY + (lastIndex.value * -ITEM_HEIGHT);
+    
+    const totalHeight = categories.length * ITEM_HEIGHT;
+    const index = Math.round(-translateY.value / ITEM_HEIGHT);
+    const clampedIndex = ((index % categories.length) + categories.length) % categories.length;
+    
+    runOnJS(setSelectedIndex)(clampedIndex);
+  };
 
-  const renderItem = ({ item, index }: { item: string; index: number }) => {
-    if (item === '') return <View style={{ height: ITEM_HEIGHT }} />;
+  const onHandlerStateChange = (event: any) => {
+    'worklet';
+    if (event.nativeEvent.state === 5) { // END
+      const index = Math.round(-translateY.value / ITEM_HEIGHT);
+      
+      translateY.value = withSpring(-index * ITEM_HEIGHT, {
+        damping: 20,
+        stiffness: 150,
+      });
+      lastIndex.value = index;
+      runOnJS(triggerHaptic)();
+    }
+  };
 
-    const inputRange = [
-      (index - 2) * ITEM_HEIGHT,
-      (index - 1) * ITEM_HEIGHT,
-      index * ITEM_HEIGHT,
-    ];
+  const AnimatedItem = ({ item, index }: { item: string; index: number }) => {
+    const animatedStyle = useAnimatedStyle(() => {
+      const totalHeight = categories.length * ITEM_HEIGHT;
+      let relativePos = ((index * ITEM_HEIGHT + translateY.value) % totalHeight);
+      
+      if (relativePos > totalHeight / 2) relativePos -= totalHeight;
+      if (relativePos < -totalHeight / 2) relativePos += totalHeight;
+      
+      const normalizedPos = relativePos / ITEM_HEIGHT;
 
-    const opacity = scrollY.interpolate({
-      inputRange,
-      outputRange: [0.3, 1, 0.3],
-      extrapolate: 'clamp',
-    });
+      const opacity = interpolate(
+        normalizedPos,
+        [-1.5, -1, 0, 1, 1.5],
+        [0, 0.4, 1, 0.4, 0],
+        Extrapolation.CLAMP
+      );
 
-    const scale = scrollY.interpolate({
-      inputRange,
-      outputRange: [0.8, 1.1, 0.8],
-      extrapolate: 'clamp',
-    });
+      const scale = interpolate(
+        normalizedPos,
+        [-1, 0, 1],
+        [0.75, 1.3, 0.75],
+        Extrapolation.CLAMP
+      );
 
-    const rotateX = scrollY.interpolate({
-      inputRange,
-      outputRange: ['45deg', '0deg', '-45deg'],
-      extrapolate: 'clamp',
-    });
+      const rotateX = interpolate(
+        normalizedPos,
+        [-1, 0, 1],
+        [30, 0, -30],
+        Extrapolation.CLAMP
+      );
 
-    const translateY = scrollY.interpolate({
-      inputRange,
-      outputRange: [10, 0, -10],
-      extrapolate: 'clamp',
+      const itemTranslateY = interpolate(
+        normalizedPos,
+        [-1, 0, 1],
+        [ITEM_HEIGHT * 0.05, 0, -ITEM_HEIGHT * 0.05],
+        Extrapolation.CLAMP
+      );
+
+      return {
+        opacity,
+        transform: [
+          { scale },
+          { rotateX: `${rotateX}deg` },
+          { translateY: itemTranslateY },
+        ],
+      };
     });
 
     const isSelected = index === selectedIndex;
 
     return (
-      <View style={pickerStyles.itemWrapper}>
-        <Animated.View
-          style={[
-            pickerStyles.item,
-            {
-              opacity,
-              transform: [
-                { scale }, 
-                { rotateX }, 
-                { translateY }
-              ],
-            },
-          ]}
-        >
+      <Animated.View style={[pickerStyles.itemWrapper, animatedStyle]}>
+        <View style={pickerStyles.item}>
+          {isSelected && <View style={pickerStyles.indicator} />}
           <Text
             style={[
               pickerStyles.itemText,
@@ -115,26 +143,24 @@ const WheelPicker = () => {
           >
             {item}
           </Text>
-        </Animated.View>
-      </View>
+        </View>
+      </Animated.View>
     );
   };
 
   return (
     <View style={pickerStyles.container}>
-      <Animated.FlatList
-        data={categories}
-        renderItem={renderItem}
-        keyExtractor={(item, index) => index.toString()}
-        showsVerticalScrollIndicator={false}
-        snapToInterval={ITEM_HEIGHT}
-        snapToAlignment="center"
-        decelerationRate="fast"
-        onScroll={onScroll}
-        nestedScrollEnabled={true}
-        scrollEventThrottle={1}
-        contentContainerStyle={{ paddingVertical: 0 }}
-      />
+      <PanGestureHandler
+        onGestureEvent={onGestureEvent}
+        onHandlerStateChange={onHandlerStateChange}
+      >
+        <Animated.View style={{ height: ITEM_HEIGHT * 3, justifyContent: 'center' }}>
+          {categories.map((item, index) => (
+            <AnimatedItem key={index} item={item} index={index} />
+          ))}
+        </Animated.View>
+      </PanGestureHandler>
+      
       <LinearGradient
         colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
         style={pickerStyles.topFade}
@@ -194,8 +220,8 @@ const HomeScreen = ({ navigation }: { navigation: any }) => {
 
      
       <LinearGradient
-        colors={['#1A9FE0', '#60C8FF', '#FFFFFF', '#FFFFFF']}
-        locations={[0, 0.35, 0.65, 1]}
+        colors={['#1A9FE0', '#60C8FF', '#FFFFFF']}
+        locations={[0, 0.4, 1]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={StyleSheet.absoluteFill}
@@ -276,20 +302,31 @@ const pickerStyles = StyleSheet.create({
     height: ITEM_HEIGHT,
     justifyContent: 'center',
     paddingLeft: 40,
+    position: 'absolute',
+    left: 0,
+    right: 0,
   },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   itemText: {
-    fontSize: 48,
-    fontWeight: '500',
-    color: 'rgba(0,0,0,0.3)',
-    letterSpacing: -1.5,
+    fontSize: 54,
+    fontWeight: '700',
+    color: 'rgba(0,0,0,0.2)',
+    letterSpacing: -1,
   },
   itemTextActive: {
     color: '#000',
     fontWeight: '800',
+  },
+  indicator: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: '#1A9FE0',
+    position: 'absolute',
+    left: -30,
   },
   topFade: {
     position: 'absolute',
