@@ -78,13 +78,16 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.aiconfidencecamera"
-    defaultConfig {
-        applicationId "com.aiconfidencecamera"
-        minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+defaultConfig {
+    applicationId "com.aiconfidencecamera"
+    minSdkVersion rootProject.ext.minSdkVersion
+    targetSdkVersion rootProject.ext.targetSdkVersion
+    versionCode 1
+    versionName "1.0"
+    ndk {
+        abiFilters "arm64-v8a", "x86_64"
     }
+}
     signingConfigs {
         debug {
             storeFile file('debug.keystore')
