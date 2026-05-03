@@ -10,6 +10,8 @@ export type RootStackParamList = {
 };
 
 export type BottomTabParamList = {
-  Home: undefined;
-  SplashScreen: undefined;
+  HOME: undefined;
+  PROGRESS: undefined;
+  HISTORY: undefined;
+  PROFILE: undefined;
 };

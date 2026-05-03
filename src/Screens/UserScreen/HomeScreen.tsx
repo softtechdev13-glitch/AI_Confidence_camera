@@ -8,27 +8,39 @@ import {
   Dimensions,
   ScrollView,
   FlatList,
+  Platform,
+  Image,
 } from 'react-native';
+
+import {
+  GestureDetector,
+  Gesture,
+  GestureHandlerRootView,
+} from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   useAnimatedScrollHandler,
   interpolate,
   Extrapolation,
-  runOnJS,
   withSpring,
-  withDecay,
-  cancelAnimation,
+  runOnJS,
+  useAnimatedReaction,
+  useDerivedValue,
+  FadeIn,
+  FadeOut,
+  SlideInDown,
+  SlideOutDown,
+  interpolateColor,
 } from 'react-native-reanimated';
-import {
-  PanGestureHandler,
-  GestureHandlerRootView,
-  PanGestureHandlerGestureEvent,
-} from 'react-native-gesture-handler';
+// Removed Lucide imports to fix black screen
 import LinearGradient from 'react-native-linear-gradient';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { COLORS } from '../../Constants/COLORS';
 import { SIZES } from '../../Constants/SIZES';
+import { ICONS } from '../../Constants/IMAGES';
+
+
 
 const { width, height } = Dimensions.get('window');
 
@@ -40,7 +52,29 @@ const categories = [
   'Flirting',
 ];
 
-const ITEM_HEIGHT = 80;
+const videosData = [
+  { 
+    id: '1', 
+    name: 'Sarah Khan', 
+    role: '92% Proficiency', 
+    thumbnail: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=300&auto=format&fit=crop' 
+  },
+  { 
+    id: '2', 
+    name: 'James Michael', 
+    role: '88% Proficiency', 
+    thumbnail: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=300&auto=format&fit=crop' 
+  },
+  { 
+    id: '3', 
+    name: 'Ayesha Malik', 
+    role: '95% Proficiency', 
+    thumbnail: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?q=80&w=300&auto=format&fit=crop' 
+  },
+  { id: 'add', isAdd: true },
+];
+
+const ITEM_HEIGHT = 70;
 const hapticOptions = {
   enableVibrateFallback: true,
   ignoreAndroidSystemSettings: false,
@@ -50,128 +84,160 @@ const hapticOptions = {
 const WheelPicker = () => {
   const translateY = useSharedValue(-ITEM_HEIGHT);
   const [selectedIndex, setSelectedIndex] = useState(1);
-  const lastIndex = useSharedValue(1);
+  const startY = useSharedValue(0);
 
   const triggerHaptic = () => {
-    ReactNativeHapticFeedback.trigger('selection', hapticOptions);
+    ReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
   };
 
-  const onGestureEvent = (event: PanGestureHandlerGestureEvent) => {
-    'worklet';
-    translateY.value = event.nativeEvent.translationY + (lastIndex.value * -ITEM_HEIGHT);
-    
-    const totalHeight = categories.length * ITEM_HEIGHT;
-    const index = Math.round(-translateY.value / ITEM_HEIGHT);
-    const clampedIndex = ((index % categories.length) + categories.length) % categories.length;
-    
-    runOnJS(setSelectedIndex)(clampedIndex);
-  };
-
-  const onHandlerStateChange = (event: any) => {
-    'worklet';
-    if (event.nativeEvent.state === 5) { // END
-      const index = Math.round(-translateY.value / ITEM_HEIGHT);
-      
-      translateY.value = withSpring(-index * ITEM_HEIGHT, {
-        damping: 20,
+  const gesture = Gesture.Pan()
+    .onStart(() => {
+      startY.value = translateY.value;
+    })
+    .onUpdate((event) => {
+      translateY.value = event.translationY + startY.value;
+    })
+    .onEnd((event) => {
+      const snapPoint = Math.round(-translateY.value / ITEM_HEIGHT) * -ITEM_HEIGHT;
+      translateY.value = withSpring(snapPoint, {
+        damping: 30,
         stiffness: 150,
+        mass: 1,
+        velocity: event.velocityY,
+      }, (finished) => {
+        if (finished) {
+          const currentIndex = Math.round(-snapPoint / ITEM_HEIGHT);
+          const clampedIndex = ((currentIndex % categories.length) + categories.length) % categories.length;
+          runOnJS(setSelectedIndex)(clampedIndex);
+        }
       });
-      lastIndex.value = index;
-      runOnJS(triggerHaptic)();
+    });
+
+  useAnimatedReaction(
+    () => Math.round(-translateY.value / ITEM_HEIGHT),
+    (currentIndex, previousIndex) => {
+      if (previousIndex !== null && currentIndex !== previousIndex) {
+        runOnJS(triggerHaptic)();
+      }
     }
-  };
+  );
 
   const AnimatedItem = ({ item, index }: { item: string; index: number }) => {
     const animatedStyle = useAnimatedStyle(() => {
       const totalHeight = categories.length * ITEM_HEIGHT;
-      let relativePos = ((index * ITEM_HEIGHT + translateY.value) % totalHeight);
-      
+      let relativePos = (index * ITEM_HEIGHT + translateY.value) % totalHeight;
+
       if (relativePos > totalHeight / 2) relativePos -= totalHeight;
       if (relativePos < -totalHeight / 2) relativePos += totalHeight;
-      
+
       const normalizedPos = relativePos / ITEM_HEIGHT;
 
       const opacity = interpolate(
         normalizedPos,
-        [-1.5, -1, 0, 1, 1.5],
-        [0, 0.4, 1, 0.4, 0],
+        [-2, -1, 0, 1, 2],
+        [0, 0.5, 1, 0.5, 0],
         Extrapolation.CLAMP
       );
 
       const scale = interpolate(
         normalizedPos,
         [-1, 0, 1],
-        [0.75, 1.3, 0.75],
+        [0.75, 1.35, 0.75],
         Extrapolation.CLAMP
       );
 
       const rotateX = interpolate(
         normalizedPos,
         [-1, 0, 1],
-        [30, 0, -30],
+        [35, 0, -35],
         Extrapolation.CLAMP
       );
 
       const itemTranslateY = interpolate(
         normalizedPos,
         [-1, 0, 1],
-        [ITEM_HEIGHT * 0.05, 0, -ITEM_HEIGHT * 0.05],
+        [ITEM_HEIGHT * 0.2, 0, -ITEM_HEIGHT * 0.2],
+        Extrapolation.CLAMP
+      );
+
+
+      const translateX = interpolate(
+        normalizedPos,
+        [-1, 0, 1],
+        [-15, 0, -15],
         Extrapolation.CLAMP
       );
 
       return {
         opacity,
         transform: [
-          { scale },
+          { perspective: 1000 },
+          { translateY: relativePos + itemTranslateY },
+          { translateX },
           { rotateX: `${rotateX}deg` },
-          { translateY: itemTranslateY },
+          { scale },
         ],
+        zIndex: Math.abs(normalizedPos) < 0.5 ? 10 : 1,
       };
     });
 
-    const isSelected = index === selectedIndex;
+    const textStyle = useAnimatedStyle(() => {
+      const totalHeight = categories.length * ITEM_HEIGHT;
+      let relativePos = (index * ITEM_HEIGHT + translateY.value) % totalHeight;
+      if (relativePos > totalHeight / 2) relativePos -= totalHeight;
+      if (relativePos < -totalHeight / 2) relativePos += totalHeight;
+
+      const normalizedPos = Math.abs(relativePos / ITEM_HEIGHT);
+
+      const color = interpolateColor(
+        normalizedPos,
+        [0, 0.5],
+        ['#000000', 'rgba(0,0,0,0.5)']
+      );
+
+      return { color };
+    });
+
+    const dotStyle = useAnimatedStyle(() => {
+      const totalHeight = categories.length * ITEM_HEIGHT;
+      let relativePos = (index * ITEM_HEIGHT + translateY.value) % totalHeight;
+      if (relativePos > totalHeight / 2) relativePos -= totalHeight;
+      if (relativePos < -totalHeight / 2) relativePos += totalHeight;
+
+      const normalizedPos = Math.abs(relativePos / ITEM_HEIGHT);
+      const opacity = interpolate(normalizedPos, [0, 0.3], [1, 0], Extrapolation.CLAMP);
+      const scale = interpolate(normalizedPos, [0, 0.3], [1, 0], Extrapolation.CLAMP);
+
+      return {
+        opacity,
+        transform: [{ scale }],
+      };
+    });
 
     return (
       <Animated.View style={[pickerStyles.itemWrapper, animatedStyle]}>
         <View style={pickerStyles.item}>
-          {isSelected && <View style={pickerStyles.indicator} />}
-          <Text
-            style={[
-              pickerStyles.itemText,
-              isSelected && pickerStyles.itemTextActive,
-            ]}
-          >
+          <Animated.View style={[pickerStyles.indicator, dotStyle]} />
+          <Animated.Text style={[pickerStyles.itemText, textStyle]}>
             {item}
-          </Text>
+          </Animated.Text>
         </View>
       </Animated.View>
     );
   };
 
   return (
-    <View style={pickerStyles.container}>
-      <PanGestureHandler
-        onGestureEvent={onGestureEvent}
-        onHandlerStateChange={onHandlerStateChange}
-      >
-        <Animated.View style={{ height: ITEM_HEIGHT * 3, justifyContent: 'center' }}>
+    <GestureHandlerRootView style={pickerStyles.container}>
+      <GestureDetector gesture={gesture}>
+        <Animated.View style={pickerStyles.pickerInner}>
           {categories.map((item, index) => (
             <AnimatedItem key={index} item={item} index={index} />
           ))}
         </Animated.View>
-      </PanGestureHandler>
-      
-      <LinearGradient
-        colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0)']}
-        style={pickerStyles.topFade}
-        pointerEvents="none"
-      />
-      <LinearGradient
-        colors={['rgba(255,255,255,0)', 'rgba(255,255,255,1)']}
-        style={pickerStyles.bottomFade}
-        pointerEvents="none"
-      />
-    </View>
+      </GestureDetector>
+
+
+    </GestureHandlerRootView>
   );
 };
 
@@ -186,7 +252,7 @@ const StatCard = ({ icon, label, value }: { icon: string; label: string; value: 
 );
 
 
-const VideoCard = ({ name, role, isAdd }: { name?: string; role?: string; isAdd?: boolean }) => (
+const VideoCard = ({ name, role, isAdd, thumbnail }: { name?: string; role?: string; isAdd?: boolean; thumbnail?: string }) => (
   <View style={styles.videoCard}>
     {isAdd ? (
       <View style={styles.addCard}>
@@ -196,9 +262,14 @@ const VideoCard = ({ name, role, isAdd }: { name?: string; role?: string; isAdd?
       </View>
     ) : (
       <View style={styles.videoThumb}>
+        {thumbnail ? (
+          <Image source={{ uri: thumbnail }} style={StyleSheet.absoluteFill} />
+        ) : (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: '#eee' }]} />
+        )}
         <LinearGradient colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.6)']} style={styles.videoGradient}>
           <View style={styles.playBtn}>
-            <Text style={styles.playIcon}>▶</Text>
+            <Text style={[styles.playIcon, { color: '#0062FF' }]}>▶</Text>
           </View>
         </LinearGradient>
       </View>
@@ -213,37 +284,121 @@ const VideoCard = ({ name, role, isAdd }: { name?: string; role?: string; isAdd?
 );
 
 
+const FloatingMenu = () => {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        bottom: 120,
+        right: 24,
+        alignItems: 'center',
+        zIndex: 999
+      }}
+    >
+      {expanded ? (
+        <View
+          style={{
+            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+            borderRadius: 35,
+            padding: 8,
+            alignItems: 'center',
+            borderWidth: 1,
+            borderColor: 'rgba(0, 0, 0, 0.1)',
+            elevation: 8,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.3,
+            shadowRadius: 4.65,
+          }}
+        >
+          <TouchableOpacity style={{ width: 50, height: 50, justifyContent: 'center', alignItems: 'center', marginVertical: 4 }}>
+            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0, 0, 0, 0.05)', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#FFD700' }}>
+              <Text style={{ color: '#000', fontSize: 18 }}>👑</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity style={{ width: 50, height: 50, justifyContent: 'center', alignItems: 'center', marginVertical: 4 }}>
+            <Text style={{ color: '#000', fontSize: 22 }}>📹</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={{ width: 50, height: 50, justifyContent: 'center', alignItems: 'center', marginVertical: 4 }}>
+            <Text style={{ color: '#000', fontSize: 22 }}>⏱️</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={{ width: 50, height: 50, justifyContent: 'center', alignItems: 'center', marginVertical: 4 }}>
+            <Text style={{ color: '#000', fontSize: 22 }}>⚙️</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0, 0, 0, 0.05)', justifyContent: 'center', alignItems: 'center', marginTop: 8, borderWidth: 1, borderColor: 'rgba(0, 0, 0, 0.1)' }}
+            onPress={() => setExpanded(false)}
+          >
+            <Text style={{ color: '#000', fontSize: 24, fontWeight: 'bold' }}>✕</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <TouchableOpacity
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: 32,
+            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            borderWidth: 1,
+            borderColor: 'rgba(0, 0, 0, 0.1)',
+            elevation: 8,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.3,
+            shadowRadius: 4.65,
+          }}
+          onPress={() => setExpanded(true)}
+        >
+          <Image
+            source={ICONS.plus}
+            style={{ width: 32, height: 32, resizeMode: 'contain', tintColor: 'black' }}
+          />
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+};
+
+
+
+
 const HomeScreen = ({ navigation }: { navigation: any }) => {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-     
+
       <LinearGradient
-        colors={['#1A9FE0', '#60C8FF', '#FFFFFF']}
-        locations={[0, 0.4, 1]}
+        colors={['#0062FF', '#44D7FF', '#FFFFFF']}
+        locations={[0, 0.45, 0.9]}
         start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
+        end={{ x: 0.1, y: 0.8 }}
         style={StyleSheet.absoluteFill}
       />
 
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        <View style={styles.topSection}>
-       
-          <View style={styles.header}>
-            <View>
-              <Text style={styles.headerName}>James Michael</Text>
-              <Text style={styles.headerSub}>Ready to level up?</Text>
-            </View>
-            <TouchableOpacity style={styles.premiumBadge}>
-              <Text style={styles.premiumText}>⭐ Premium</Text>
-            </TouchableOpacity>
-          </View>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.headerName}>James Michael</Text>
+          <Text style={styles.headerSub}>Ready to level up?</Text>
+        </View>
+        <TouchableOpacity style={styles.premiumBadge}>
+          <Text style={styles.premiumText}>⭐ Premium</Text>
+        </TouchableOpacity>
+      </View>
 
-        
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 140 }}
+      >
+        <View style={styles.topSection}>
           <WheelPicker />
 
-    
+
           <Text style={styles.topSubtitle}>
             Turn pressure into precision with AI-driven{'\n'}mock simulations.
           </Text>
@@ -260,7 +415,7 @@ const HomeScreen = ({ navigation }: { navigation: any }) => {
           </ScrollView>
         </View>
 
-        
+
         <View style={styles.whiteSection}>
           <View style={styles.sectionHeader}>
             <View>
@@ -274,18 +429,25 @@ const HomeScreen = ({ navigation }: { navigation: any }) => {
             </TouchableOpacity>
           </View>
 
-          <ScrollView
+          <FlatList
+            data={videosData}
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.videosContainer}
-          >
-            <VideoCard name="Sarah Khan" role="Sales Manager" />
-            <VideoCard name="Sarah Khan" role="Sales Manager" />
-            <VideoCard name="Sarah Khan" role="Sales Manager" />
-            <VideoCard isAdd />
-          </ScrollView>
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <VideoCard
+                name={item.name}
+                role={item.role}
+                isAdd={item.isAdd}
+                thumbnail={item.thumbnail}
+              />
+            )}
+          />
         </View>
       </ScrollView>
+
+      <FloatingMenu />
     </View>
   );
 };
@@ -294,55 +456,45 @@ export default HomeScreen;
 
 const pickerStyles = StyleSheet.create({
   container: {
-    height: ITEM_HEIGHT * 3,
+    height: ITEM_HEIGHT * 3.2,
     marginTop: 20,
-    overflow: 'hidden',
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    backgroundColor: 'transparent',
+    marginLeft: 110
+  },
+  pickerInner: {
+    height: ITEM_HEIGHT * 3.2,
+    width: width,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+
   },
   itemWrapper: {
     height: ITEM_HEIGHT,
     justifyContent: 'center',
-    paddingLeft: 40,
+    alignItems: 'flex-start',
     position: 'absolute',
-    left: 0,
-    right: 0,
+    width: width,
+    paddingRight: 40,
   },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   itemText: {
-    fontSize: 54,
-    fontWeight: '700',
-    color: 'rgba(0,0,0,0.2)',
-    letterSpacing: -1,
-  },
-  itemTextActive: {
-    color: '#000',
-    fontWeight: '800',
+    fontSize: 40,
+    fontWeight: '900',
+    letterSpacing: -1.5,
   },
   indicator: {
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: '#1A9FE0',
+    backgroundColor: '#0062FF',
     position: 'absolute',
-    left: -30,
-  },
-  topFade: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: ITEM_HEIGHT * 0.8,
-    zIndex: 1,
-  },
-  bottomFade: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: ITEM_HEIGHT * 0.8,
-    zIndex: 1,
+    left: -25,
   },
 });
 
@@ -355,32 +507,36 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   topSection: {
-    paddingTop: 60,
     paddingBottom: 40,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingHorizontal: 24,
-    marginBottom: 10,
+    paddingTop: 60,
+    paddingBottom: 10,
+    zIndex: 100,
   },
   headerName: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#000',
+    color: 'white',
   },
   headerSub: {
     fontSize: 13,
-    color: '#555',
+    color: '#fff',
     marginTop: 2,
+    marginLeft: 8,
   },
   premiumBadge: {
-    backgroundColor: '#FFD700',
+    backgroundColor: 'transparent',
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 2,
     borderRadius: 20,
     flexDirection: 'row',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#000'
   },
   premiumText: {
     fontSize: 12,
@@ -389,7 +545,7 @@ const styles = StyleSheet.create({
   },
   topSubtitle: {
     fontSize: 15,
-    color: 'rgba(255,255,255,0.95)',
+    color: 'black',
     lineHeight: 22,
     paddingHorizontal: 24,
     marginTop: 30,
@@ -409,7 +565,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 9,
-    color: 'rgba(255,255,255,0.7)',
+    color: 'gray',
     fontWeight: '700',
     letterSpacing: 0.5,
     marginBottom: 4,
@@ -425,10 +581,10 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: 'black',
   },
   whiteSection: {
-    paddingVertical: 30,
+
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -477,15 +633,15 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.3)',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.4)',
+    borderColor: '#0062FF',
   },
   playIcon: {
     color: '#fff',
-    fontSize: 14,
+    fontSize: 20,
+    marginLeft: 3
   },
   videoInfo: {
     paddingLeft: 4,
@@ -524,4 +680,5 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '300',
   },
+
 });

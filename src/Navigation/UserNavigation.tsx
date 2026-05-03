@@ -6,7 +6,7 @@ import {RootStackParamList} from './types';
 import SplashScreen from '../Screens/AuthScreen/SplashScreen';
 import LoginScreen from '../Screens/AuthScreen/LoginScreen';
 import AppleScreen from '../Screens/AuthScreen/AppleScreen';
-import HomeScreen from '../Screens/UserScreen/HomeScreen';
+import BottomNavigation from './BottomNavigation';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -22,7 +22,7 @@ const UserNavigation = () => {
       <Stack.Screen name="LoginScreen" component={LoginScreen} />
       <Stack.Screen name="AppleScreen" component={AppleScreen} />
       {/* Main App */}
-      <Stack.Screen name="HomeScreen" component={HomeScreen} />
+      <Stack.Screen name="HomeScreen" component={BottomNavigation} />
   
 
       {/* Feature Screens */}
