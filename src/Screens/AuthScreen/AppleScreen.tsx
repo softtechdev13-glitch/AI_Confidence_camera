@@ -214,7 +214,7 @@ bgWrapper: {
   },
   iconText: {
     fontSize: 20,
-    color: 'white',
+    color: 'black',
   },
   heroTitle: {
     fontSize: 44,

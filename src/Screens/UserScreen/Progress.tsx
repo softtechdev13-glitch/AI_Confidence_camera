@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Svg, { Circle, Path, G } from 'react-native-svg';
+import { useAppTheme } from '../../Context/ThemeContext';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -182,13 +183,14 @@ const CircularProgress = ({ percentage }: { percentage: number }) => {
 
 const ProgressScreen = () => {
   const [activeDay, setActiveDay] = useState('Tue');
+  const { gradientColors } = useAppTheme();
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
       <LinearGradient
-        colors={['#0062FF', '#44D7FF', '#FFFFFF']}
+        colors={gradientColors as any}
         locations={[0, 0.45, 0.9]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.1, y: 0.8 }}

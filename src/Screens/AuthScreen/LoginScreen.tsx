@@ -3,12 +3,14 @@ import {
   StyleSheet,
   Text,
   View,
+  Image,
   TouchableOpacity,
   Animated,
   StatusBar,
   Dimensions,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
+import { ICONS } from '../../Constants/IMAGES';
 
 const { width } = Dimensions.get('window');
 const categories = ['Interview', 'Flirting', 'Speech'];
@@ -164,7 +166,7 @@ const LoginScreen = ({ navigation }: { navigation: any }) => {
             activeOpacity={0.85}
             onPress={() => {}}
           >
-            <Text style={styles.googleIcon}>G</Text>
+            <Image source={ICONS.google} style={styles.iconImage} resizeMode="contain" />
             <Text style={styles.socialButtonText}>Continue With Google</Text>
           </TouchableOpacity>
 
@@ -173,7 +175,7 @@ const LoginScreen = ({ navigation }: { navigation: any }) => {
             activeOpacity={0.85}
             onPress={() => navigation.navigate('AppleScreen')}
           >
-            <Text style={styles.appleIcon}></Text>
+            <Image source={ICONS.apple} style={styles.iconImage} resizeMode="contain" />
             <Text style={styles.socialButtonText}>Sign In With Apple</Text>
           </TouchableOpacity>
 
@@ -278,6 +280,10 @@ const styles = StyleSheet.create({
   appleIcon: {
     fontSize: 18,
     color: '#000',
+  },
+  iconImage: {
+    width: 22,
+    height: 22,
   },
   socialButtonText: {
     fontSize: 15,

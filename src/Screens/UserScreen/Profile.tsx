@@ -7,44 +7,111 @@ import {
   StatusBar,
   TouchableOpacity,
   Image,
+  Dimensions,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
+import { useAppTheme } from '../../Context/ThemeContext';
+
+const { width } = Dimensions.get('window');
+
+const StatItem = ({ label, value, subLabel }: { label: string; value: string; subLabel: string }) => (
+  <View style={styles.statItem}>
+    <Text style={styles.statValue}>{value}</Text>
+    <Text style={styles.statLabel}>{subLabel}</Text>
+  </View>
+);
+
+const MenuItem = ({ icon, title, showArrow = true, onPress }: { icon: string; title: string; showArrow?: boolean; onPress?: () => void }) => (
+  <TouchableOpacity style={styles.menuItem} onPress={onPress}>
+    <View style={styles.menuItemLeft}>
+      <View style={styles.menuIconContainer}>
+        <Text style={styles.menuIcon}>{icon}</Text>
+      </View>
+      <Text style={styles.menuTitle}>{title}</Text>
+    </View>
+    {showArrow && <Text style={styles.arrowIcon}>›</Text>}
+  </TouchableOpacity>
+);
 
 const ProfileScreen = () => {
+  const { gradientColors } = useAppTheme();
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.profileHeader}>
-          <View style={styles.avatarContainer}>
-            <View style={styles.avatarPlaceholder}>
-              <Text style={styles.avatarText}>JM</Text>
+      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+      
+    
+      <LinearGradient
+        colors={gradientColors as any}
+        locations={[0, 0.45, 0.9]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.1, y: 0.8 }}
+        style={StyleSheet.absoluteFill}
+      />
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        
+ 
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>My Profile</Text>
+        </View>
+
+      
+        <View style={styles.profileInfo}>
+          <View style={styles.avatarWrapper}>
+            <View style={styles.avatarBorder}>
+              <Image 
+                source={{ uri: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=300&auto=format&fit=crop' }} 
+                style={styles.avatar} 
+              />
+            </View>
+            <View style={styles.editBadge}>
+              <Text style={styles.editBadgeIcon}>✎</Text>
             </View>
           </View>
           <Text style={styles.profileName}>James Michael</Text>
-          <Text style={styles.profileEmail}>james.m@example.com</Text>
-          <TouchableOpacity style={styles.editBtn}>
-            <Text style={styles.editBtnText}>Edit Profile</Text>
-          </TouchableOpacity>
+          <Text style={styles.profileLevel}>🏆 Gold Speaker - Level 5</Text>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Account</Text>
-          <TouchableOpacity style={styles.menuItem}>
-            <Text style={styles.menuText}>Subscription</Text>
-            <Text style={styles.menuValue}>Premium</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.menuItem}>
-            <Text style={styles.menuText}>Settings</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.menuItem}>
-            <Text style={styles.menuText}>Help & Support</Text>
-          </TouchableOpacity>
+        <View style={styles.summaryCard}>
+          <Text style={styles.summaryTitle}>Progress Summary Card</Text>
+          <View style={styles.statsRow}>
+            <StatItem value="85%" label="Avg. Score" subLabel="Avg. Score" />
+            <StatItem value="42" label="Total Sessions" subLabel="Total Sessions" />
+            <StatItem value="30%" label="Fewer Umm's" subLabel="Fewer Umm's" />
+          </View>
         </View>
 
+      
+        <View style={styles.menuSection}>
+          <MenuItem icon="⏲" title="Set Daily Goals" />
+          <MenuItem icon="🔊" title="Voice Tone Preferences" />
+ 
+          <TouchableOpacity style={styles.goProCard}>
+            <LinearGradient
+              colors={['#E0F2FE', '#BAE6FD']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.goProGradient}
+            >
+              <View style={styles.goProLeft}>
+                <Text style={styles.lockIcon}>🔓</Text>
+                <Text style={styles.goProTitle}>GO PRO</Text>
+              </View>
+              <View style={styles.unlockBadge}>
+                <Text style={styles.unlockText}>UNLOCK ALL</Text>
+              </View>
+            </LinearGradient>
+          </TouchableOpacity>
+
+          <MenuItem icon="🎓" title="App Tutorial" showArrow={false} />
+          <MenuItem icon="❓" title="Help & Support" showArrow={false} />
+        </View>
+
+       
         <TouchableOpacity style={styles.logoutBtn}>
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
+
       </ScrollView>
     </View>
   );
@@ -55,95 +122,196 @@ export default ProfileScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
   },
   scrollContent: {
-    paddingTop: 80,
+    paddingTop: 60,
     paddingHorizontal: 24,
-    paddingBottom: 120,
+    paddingBottom: 140,
   },
-  profileHeader: {
+  header: {
     alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: 30,
   },
-  avatarContainer: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: '#F0F0F0',
-    justifyContent: 'center',
+  headerTitle: {
+    fontSize: 34,
+    fontWeight: '900',
+    color: 'white',
+  },
+  profileInfo: {
     alignItems: 'center',
+    marginBottom: 32,
+  },
+  avatarWrapper: {
+    position: 'relative',
     marginBottom: 16,
-    borderWidth: 3,
-    borderColor: '#0062FF',
   },
-  avatarPlaceholder: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: '#0062FF',
+  avatarBorder: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 4,
+    borderColor: '#22D3EE',
+    padding: 4,
+    backgroundColor: 'white',
+  },
+  avatar: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 56,
+  },
+  editBadge: {
+    position: 'absolute',
+    bottom: 4,
+    right: 4,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#22D3EE',
+    borderWidth: 2,
+    borderColor: 'white',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  avatarText: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: '#fff',
+  editBadgeIcon: {
+    color: 'white',
+    fontSize: 14,
   },
   profileName: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#000',
+    color: '#0F172A',
+    marginBottom: 4,
   },
-  profileEmail: {
+  profileLevel: {
     fontSize: 14,
-    color: '#888',
-    marginTop: 4,
-  },
-  editBtn: {
-    marginTop: 16,
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#000',
-  },
-  editBtnText: {
-    color: '#fff',
     fontWeight: '700',
+    color: '#3B82F6',
   },
-  section: {
-    marginBottom: 30,
+  summaryCard: {
+    backgroundColor: 'white',
+    borderRadius: 20,
+    padding: 24,
+    marginBottom: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 4,
+    alignItems: 'center',
   },
-  sectionTitle: {
-    fontSize: 18,
+  summaryTitle: {
+    fontSize: 16,
     fontWeight: '800',
-    color: '#000',
-    marginBottom: 16,
+    color: '#0F172A',
+    marginBottom: 24,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  statItem: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  statValue: {
+    fontSize: 32,
+    fontWeight: '900',
+    color: '#0F172A',
+    marginBottom: 4,
+  },
+  statLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#64748B',
+    textAlign: 'center',
+  },
+  menuSection: {
+    gap: 12,
   },
   menuItem: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
+    backgroundColor: 'white',
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
   },
-  menuText: {
-    fontSize: 16,
-    color: '#000',
+  menuItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
-  menuValue: {
+  menuIconContainer: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  menuIcon: {
+    fontSize: 18,
+  },
+  menuTitle: {
     fontSize: 14,
-    color: '#0062FF',
     fontWeight: '700',
+    color: '#0F172A',
+  },
+  arrowIcon: {
+    fontSize: 20,
+    color: '#CBD5E1',
+    fontWeight: '300',
+  },
+  goProCard: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginVertical: 4,
+  },
+  goProGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+  },
+  goProLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  lockIcon: {
+    fontSize: 20,
+  },
+  goProTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  unlockBadge: {
+    backgroundColor: '#22D3EE',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  unlockText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   logoutBtn: {
-    marginTop: 20,
-    paddingVertical: 16,
+    backgroundColor: 'black',
+    borderRadius: 25,
+    paddingVertical: 14,
+    marginTop: 32,
+    width: 140,
+    alignSelf: 'center',
     alignItems: 'center',
   },
   logoutText: {
-    color: '#FF3B30',
-    fontSize: 16,
+    color: 'white',
+    fontSize: 14,
     fontWeight: '700',
   },
 });

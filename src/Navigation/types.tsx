@@ -7,6 +7,7 @@ export type RootStackParamList = {
   SplashScreen: undefined;
   AppleScreen: undefined;
   HomeScreen: undefined;
+  CameraScreen: undefined;
 };
 
 export type BottomTabParamList = {

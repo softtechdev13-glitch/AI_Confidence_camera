@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, memo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -39,6 +39,7 @@ import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { COLORS } from '../../Constants/COLORS';
 import { SIZES } from '../../Constants/SIZES';
 import { ICONS } from '../../Constants/IMAGES';
+import { useAppTheme } from '../../Context/ThemeContext';
 
 
 
@@ -51,6 +52,7 @@ const categories = [
   'Presentation',
   'Flirting',
 ];
+
 
 const videosData = [
   { 
@@ -81,7 +83,7 @@ const hapticOptions = {
 };
 
 
-const WheelPicker = () => {
+const WheelPicker = memo(({ onSelectionChange }: { onSelectionChange: (category: string) => void }) => {
   const translateY = useSharedValue(-ITEM_HEIGHT);
   const [selectedIndex, setSelectedIndex] = useState(1);
   const startY = useSharedValue(0);
@@ -99,6 +101,9 @@ const WheelPicker = () => {
     })
     .onEnd((event) => {
       const snapPoint = Math.round(-translateY.value / ITEM_HEIGHT) * -ITEM_HEIGHT;
+      const currentIndex = Math.round(-snapPoint / ITEM_HEIGHT);
+      const clampedIndex = ((currentIndex % categories.length) + categories.length) % categories.length;
+      runOnJS(onSelectionChange)(categories[clampedIndex]);
       translateY.value = withSpring(snapPoint, {
         damping: 30,
         stiffness: 150,
@@ -106,8 +111,6 @@ const WheelPicker = () => {
         velocity: event.velocityY,
       }, (finished) => {
         if (finished) {
-          const currentIndex = Math.round(-snapPoint / ITEM_HEIGHT);
-          const clampedIndex = ((currentIndex % categories.length) + categories.length) % categories.length;
           runOnJS(setSelectedIndex)(clampedIndex);
         }
       });
@@ -239,7 +242,7 @@ const WheelPicker = () => {
 
     </GestureHandlerRootView>
   );
-};
+});
 
 const StatCard = ({ icon, label, value }: { icon: string; label: string; value: string }) => (
   <View style={styles.statCard}>
@@ -284,7 +287,10 @@ const VideoCard = ({ name, role, isAdd, thumbnail }: { name?: string; role?: str
 );
 
 
+import { useNavigation } from '@react-navigation/native';
+
 const FloatingMenu = () => {
+  const navigation = useNavigation<any>();
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -318,7 +324,13 @@ const FloatingMenu = () => {
               <Text style={{ color: '#000', fontSize: 18 }}>👑</Text>
             </View>
           </TouchableOpacity>
-          <TouchableOpacity style={{ width: 50, height: 50, justifyContent: 'center', alignItems: 'center', marginVertical: 4 }}>
+          <TouchableOpacity 
+            style={{ width: 50, height: 50, justifyContent: 'center', alignItems: 'center', marginVertical: 4 }}
+            onPress={() => {
+              setExpanded(false);
+              navigation.navigate('CameraScreen');
+            }}
+          >
             <Text style={{ color: '#000', fontSize: 22 }}>📹</Text>
           </TouchableOpacity>
           <TouchableOpacity style={{ width: 50, height: 50, justifyContent: 'center', alignItems: 'center', marginVertical: 4 }}>
@@ -367,13 +379,15 @@ const FloatingMenu = () => {
 
 
 const HomeScreen = ({ navigation }: { navigation: any }) => {
+  const { gradientColors, setCategory } = useAppTheme();
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
 
       <LinearGradient
-        colors={['#0062FF', '#44D7FF', '#FFFFFF']}
+        colors={gradientColors as any}
         locations={[0, 0.45, 0.9]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.1, y: 0.8 }}
@@ -396,7 +410,7 @@ const HomeScreen = ({ navigation }: { navigation: any }) => {
         contentContainerStyle={{ paddingBottom: 140 }}
       >
         <View style={styles.topSection}>
-          <WheelPicker />
+          <WheelPicker onSelectionChange={setCategory} />
 
 
           <Text style={styles.topSubtitle}>
