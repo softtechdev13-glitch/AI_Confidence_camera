@@ -8,7 +8,7 @@ export class PaywallController {
 
   @Post('subscribe')
   subscribe(@Body() subscribeDto: SubscribeDto) {
-    // Expected to be a webhook from Stripe / Apple / RevenueCat
+    
     return this.paywallService.handleSubscriptionWebhook(subscribeDto);
   }
 }
